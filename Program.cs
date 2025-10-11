@@ -160,63 +160,139 @@ namespace MyApp {
                         Console.ReadLine();
                     EndRetrieve:
                             break;
-                            case "3": //Flytta på ett fordon från en parkeringsplats till en annan. 
-                        Console.Clear();
-                        // Frågar användaren efter numret av parkeringsplates där fordonet som han/hon vill flytta på. 
-                        Console.Write("Please enter the parking spot number of the vehcile that you want to move (1-100): ");
-                    // Kontrollerar att användarens input är ett giltigt heltal mellan 1-100
-                    if (int.TryParse(Console.ReadLine(), out int currentSpace) && currentSpace >= 1 && currentSpace <= 100)
+                            case "3": // Flytta på ett fordon från en parkeringsplats till en annan
+    Console.Clear();
+    // Frågar användaren efter registreringsnumret på fordonet som ska flyttas
+    Console.Write("Please submit the registration number of the vehicle that you want to move: ");
+    string regToMove = Console.ReadLine();
+    bool foundVehicle = false;
+    for (int i = 0; i < garageVector.Length; i++)
+    {
+        if (!string.IsNullOrEmpty(garageVector[i]) && garageVector[i].Contains(regToMove, StringComparison.OrdinalIgnoreCase))
+        {
+            foundVehicle = true;
+            string vehicleToMove = "";
+            bool isMotorcycle = garageVector[i].StartsWith("MC#");
+
+            if (isMotorcycle)
+            {
+                // Dela upp parkeringsplatsen i två sektioner ifall 2 motorcyklar ska kunna få plats
+                string[] vehicles = garageVector[i].Split('|');
+                foreach (string mc in vehicles)
+                {
+                    if (mc.Contains(regToMove, StringComparison.OrdinalIgnoreCase))
                     {
-                        int currentIndex = currentSpace - 1; // Array-listan är 0-baserad
-                        if (!string.IsNullOrEmpty(garageVector[currentIndex]))// Kontrollerar att parkeringsrutan innehåller ett fordon. 
+                        vehicleToMove = mc;
+                        break;
+                    }
+                }
+                // Tar bort motorcykeln från den första platsen
+                List<string> remainingVehicles = new List<string>();
+                foreach (string v in vehicles)
+                {
+                    if (!v.Contains(regToMove, StringComparison.OrdinalIgnoreCase))
+                    {
+                        remainingVehicles.Add(v);
+                    }
+                }
+                garageVector[i] = string.Join("|", remainingVehicles);
+
+                // Om platsen är tom efter borttagning, sätt till tom sträng
+                if (string.IsNullOrWhiteSpace(garageVector[i]))
+                {
+                    garageVector[i] = "";
+                }
+            }
+            else
+            {
+                // Bil tar upp en hel parkeringsplats
+                vehicleToMove = garageVector[i];
+                garageVector[i] = "";
+            }
+
+            // Frågar efter ny parkeringsplats
+            Console.Write($"Please enter the number of the parking spot where you want your vehicle to be placed at. (1–100) for {regToMove}: ");
+            if (int.TryParse(Console.ReadLine(), out int newSpot) && newSpot >= 1 && newSpot <= 100)
+            {
+                newSpot--; // Konvertera user-input (1–100) till arrayindex (0–99)
+
+                if (string.IsNullOrEmpty(garageVector[newSpot]))
+                {
+                    // Tom och ledig plats fordonet kan parkeras här
+                    Console.Clear();
+                    garageVector[newSpot] = vehicleToMove;
+                    Console.WriteLine($"{regToMove} has been moved to parking spot number {newSpot + 1}.");
+                }
+                else if (garageVector[newSpot].StartsWith("MC#") && isMotorcycle)
+                {
+                    // Tillåter dubbelparkering för motorcyklar
+                    Console.Clear();
+                    garageVector[newSpot] += "|" + vehicleToMove;
+                    Console.WriteLine($"{regToMove} has been moved to parking spot number {newSpot + 1} together with another motorcycle.");
+                }
+                else
+                {
+                    // Parkeringsplatsen är upptagen
+                    Console.Clear();
+                    Console.WriteLine("This parking spot is not available at the moment.");
+                    
+                    // Flyttar tillbaka fordonet till den ursprungliga platsen
+                    if (isMotorcycle)
+                    {
+                        // För motorcykel, ställ tillbaka motorcykeln där den stod tidigare. 
+                        if (string.IsNullOrEmpty(garageVector[i]))
                         {
-                            // Frågar användaren om vilken parkeringsplats han/hon vill flytta sitt fordon till. 
-                            Console.Write("Please enter the parking spot number where you want your vehicle to be placed (1-100): "); 
-                            if (int.TryParse(Console.ReadLine(), out int newSpace) && newSpace >= 1 && newSpace <= 100)
-                            {
-                                int newIndex = newSpace - 1;
-                                if (string.IsNullOrEmpty(garageVector[newIndex])) // Kontrollera att parkeringsplatsen är inte upptagen. 
-                                {
-                                        Console.Clear();
-                                         // Flyttar på fordonet.
-                                        garageVector[newIndex] = garageVector[currentIndex];
-                                    garageVector[currentIndex] = "";
-                                    Console.WriteLine($"The vehicle has beeen moved from parking spot number {currentSpace} to parking spot number {newSpace}.");
-                                        Console.WriteLine("Please press ENTER to continue");
-                                        Console.ReadLine();
-                                    }
-                                else
-                                {
-                                        // När parkeringsplatsen är upptagen och inte tillgänglig. 
-                                        Console.Clear();
-                                        Console.WriteLine("The chosen parking spot is not available. Please press ENTER and try again.");
-                                        Console.ReadLine();
-                                    }
-                            }
-                            else
-                            {
-                                    // När användarens input är ogiltig. 
-                                    Console.Clear();
-                                    Console.WriteLine("Invalid parking spot. Please press ENTER and try again.");
-                                    Console.ReadLine();
-                                }
+                            garageVector[i] = vehicleToMove;
                         }
                         else
                         {
-                                // När applikationen inte lyckas hitta något fordon. 
-                                Console.Clear();
-                                Console.WriteLine("No vehicle was found in the chosen parking spot. Please press ENTER and try again.");
-                                Console.ReadLine();
-                            }
+                            garageVector[i] += "|" + vehicleToMove;
+                        }
                     }
                     else
                     {
-                            // // När användarens input är ogiltig. 
-                            Console.Clear();
-                            Console.WriteLine("Invalid parking spot. Please press ENTER and try again.");
-                            Console.ReadLine();
-                        }
-                    break;
+                        // För bil, ställ tillbaka bilen där den stod tidigare. 
+                        garageVector[i] = vehicleToMove;
+                    }
+                    
+                    Console.WriteLine("The vehicle has been returned to its original spot. Please press ENTER and try again.");
+                }
+            }
+            else
+            {
+                Console.Clear();
+                Console.WriteLine("Invalid parking spot number.");
+                // Återställ fordonet till originalplatsen vid ogiltigt parkeringsnummer
+                if (isMotorcycle)
+                {
+                    if (string.IsNullOrEmpty(garageVector[i]))
+                    {
+                        garageVector[i] = vehicleToMove;
+                    }
+                    else
+                    {
+                        garageVector[i] += "|" + vehicleToMove;
+                    }
+                }
+                else
+                {
+                    garageVector[i] = vehicleToMove;
+                }
+                
+                Console.WriteLine("The vehicle has been returned to its original spot. Please press ENTER and try again.");
+            }
+            
+            Console.ReadLine();
+            break;
+        }
+    }
+    if (!foundVehicle)
+    {
+        Console.Clear();
+        Console.WriteLine("The vehicle could not be found. Please press ENTER and try again.");
+        Console.ReadLine();
+    }
+    break;
                     case "4": // Söker upp ett fordon som användaren letar efter. 
                                     Console.Write("Please enter the registration number of the vehicle that you want to find: "); // Ber användaren att ange reg-numret av fordonet som han vill söka upp. 
                 string regSearch = Console.ReadLine(); // Användarens input sparas i en string-variabel. 
